@@ -229,8 +229,8 @@ const FormPage = () => {
                   <Text>
                     All form controls are tied to <Code primary>onChange</Code> or equivalent event
                     handlers. Validation messages can be passed through the <Code>error</Code> prop.
-                    All input errors in an <Code>FormGroup</Code> will appear at the bottom of the
-                    group component component.
+                    Input errors in a <Code>FormGroup</Code> appear below the group when its fields
+                    are side by side, and below each field when they stack on narrow screens.
                   </Text>
 
                   <CodePreview>

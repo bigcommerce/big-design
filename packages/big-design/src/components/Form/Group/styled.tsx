@@ -37,6 +37,7 @@ export const StyledInlineGroup = styled.div<StyledProps>`
 
         ${StyledError} {
           grid-column: 1 / 3;
+          order: 1;
         }
       `}
 
@@ -47,6 +48,7 @@ export const StyledInlineGroup = styled.div<StyledProps>`
 
         ${StyledError} {
           grid-column: 1 / 4;
+          order: 1;
         }
       `}
   }
