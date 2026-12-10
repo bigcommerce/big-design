@@ -5,6 +5,7 @@ import React, {
   createContext,
   Fragment,
   isValidElement,
+  useCallback,
   useMemo,
   useState,
 } from 'react';
@@ -33,7 +34,7 @@ export const FormGroupContext = createContext<Context>({});
 
 export const FormGroup: React.FC<FormGroupProps> = (props) => {
   const { fullWidth } = useFormContext();
-  const [inputErrors, setInputErrors] = useState<Errors>({});
+  const [childrenErrors, setChildrenErrors] = useState<Record<number, Errors>>({});
 
   const { children, errors: groupErrors } = props;
   const childrenCount = Children.count(children);
@@ -41,37 +42,57 @@ export const FormGroup: React.FC<FormGroupProps> = (props) => {
     return isValidElement(child) && (child.type === Checkbox || child.type === Radio);
   });
 
-  const contextValue = useMemo(
-    () => ({
-      errors: inputErrors,
-      setErrors: setInputErrors,
-    }),
-    [inputErrors],
+  const setChildErrors = useCallback(
+    (index: number, action: React.SetStateAction<Errors>) =>
+      setChildrenErrors((prevChildrenErrors) => {
+        const prevErrors = prevChildrenErrors[index] ?? {};
+
+        return {
+          ...prevChildrenErrors,
+          [index]: typeof action === 'function' ? action(prevErrors) : action,
+        };
+      }),
+    [],
   );
 
-  const renderErrors = () => {
-    // If Form.Group has errors prop, don't generate errors from children
-    if (groupErrors) {
-      return generateErrors(groupErrors, true);
-    }
+  const childrenSetErrors = useMemo(
+    () =>
+      Array.from(
+        { length: childrenCount },
+        (_, index) => (action: React.SetStateAction<Errors>) => setChildErrors(index, action),
+      ),
+    [childrenCount, setChildErrors],
+  );
 
-    return inputErrors && generateErrors(Object.values(inputErrors));
-  };
+  const childrenContextValues = useMemo(
+    () =>
+      childrenSetErrors.map((setErrors, index) => ({
+        errors: childrenErrors[index] ?? {},
+        setErrors,
+      })),
+    [childrenErrors, childrenSetErrors],
+  );
 
-  return (
-    <FormGroupContext.Provider value={contextValue}>
-      {inline ? (
-        <StyledInlineGroup $childrenCount={childrenCount} $fullWidth={fullWidth}>
-          {children}
-          {renderErrors()}
-        </StyledInlineGroup>
-      ) : (
-        <StyledGroup>
-          {children}
-          {renderErrors()}
-        </StyledGroup>
-      )}
-    </FormGroupContext.Provider>
+  const renderChildren = () =>
+    Children.map(children, (child, index) => (
+      <FormGroupContext.Provider value={childrenContextValues[index]}>
+        {child}
+        {!groupErrors && generateErrors(Object.values(childrenContextValues[index].errors))}
+      </FormGroupContext.Provider>
+    ));
+
+  const renderGroupErrors = () => groupErrors && generateErrors(groupErrors, true);
+
+  return inline ? (
+    <StyledInlineGroup $childrenCount={childrenCount} $fullWidth={fullWidth}>
+      {renderChildren()}
+      {renderGroupErrors()}
+    </StyledInlineGroup>
+  ) : (
+    <StyledGroup>
+      {renderChildren()}
+      {renderGroupErrors()}
+    </StyledGroup>
   );
 };
 
